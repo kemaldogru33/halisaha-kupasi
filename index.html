@@ -631,7 +631,7 @@ function frame(ts){const raw=lastT?Math.min(2.2,(ts-lastT)/16.667):1;lastT=ts;po
   if(NET.mode!=='guest')for(const h of HU){if(h.local){h.pr=pr;h.rl=rl;continue}const ri=h.raw||{};h.lc=h.lc||{};h.lr=h.lr||{};h.inp.mx=clamp(+ri.mx||0,-1,1);h.inp.my=clamp(+ri.my||0,-1,1);h.pr={};h.rl={};for(const a of ACT){const c=(ri.c&&ri.c[a])|0,r=(ri.r&&ri.r[a])|0;h.pr[a]=c>(h.lc[a]|0);h.rl[a]=r>(h.lr[a]|0);h.lc[a]=c;h.lr[a]=r}}
   if(NET.mode==='guest'){netGuestFrame(pr,rl,raw)}
   else if(!S.paused&&S.phase!=='menu'&&S.phase!=='end'){
-    if(S.phase==='goal'){S.t-=raw;step(raw,false);if(S.t<=0){if(rec.length>30){S.phase='replay';rpI=0;S.t=1;$('tag').hidden=false}else kickoff(1-S.last)}}
+    if(S.phase==='goal'){S.t-=raw;step(raw,false);if(S.t<=0){$('lt').hidden=true;if(S.clock>=90)endMatch();else kickoff(1-S.last)}}
     else if(S.phase==='replay'){rpI+=raw*.5;const f=rec[Math.floor(rpI)];if(!f||S.t<=0){$('tag').hidden=true;$('lt').hidden=true;if(S.clock>=90)endMatch();else kickoff(1-S.last)}
       else{ball.x=f.b[0];ball.y=f.b[1];ball.z=f.b[2];P.forEach((p,i)=>{const q=f.p[i];p.x=q[0];p.y=q[1];p.fx=q[2];p.fy=q[3];p.anim=q[4];p.jump=0;p.stun=0;p.dash=0;p.vx=p.vy=1});ball.trail=[];cam.x+=(ball.x-cam.x)*.12;cam.y+=(ball.y-cam.y)*.12}}
     else if(S.phase==='half'){S.t-=raw;if(S.t<=0){$('lt').hidden=true;kickoff(1-S.first)}}
