@@ -220,7 +220,7 @@ function startDash(p){const f=hyp(p.fx,p.fy)||1;p.fx/=f;p.fy/=f;p.dash=TCV?(TK_E
 function stat(p,k){if(S.stats)S.stats[k][p.team]++}
 
 /* ---------- flow ---------- */
-function kickoff(team){for(const p of P){const r=ROLES[p.i];p.x=toX(p.team,Math.min(r.u,.43));p.y=MY+r.v*(B-T);p.vx=p.vy=p.tx=p.ty=0;p.aer=null;p.reb=p.stun=p.dash=p.nt=p.hold=p.recv=p.jump=p.dive=p.down=p.dvT=0;p.gkAct=null;p.fx=TM[p.team].dir;p.fy=0}
+function kickoff(team){for(const p of P){const r=ROLES[p.i];p.x=toX(p.team,Math.min(r.u,.43));p.y=MY+r.v*(B-T);p.vx=p.vy=p.tx=p.ty=0;p.aer=null;p.reb=p.stun=p.dash=p.nt=p.hold=p.recv=p.jump=p.dive=p.down=p.dvT=0;p.gkAct=null;p.fx=TM[p.team].dir;p.fy=0}if(typeof PM!=='undefined')for(const r of PM.values()){r.lying=0;r.rise=0;r.aerOn=0}
   const k=P.find(p=>p.team===team&&p.i===4),m=P.find(p=>p.team===team&&p.i===3);k.x=toX(team,.487);k.y=MY;m.x=toX(team,.45);m.y=MY-80;
   Object.assign(ball,{x:k.x+k.fx*14,y:MY,z:0,vx:0,vy:0,vz:0,owner:k,curve:0,ct:0,target:null,trail:[],last:team,shot:0});
   assignHU();S.phase='ready';S.t=70;charge=0;rec=[];$('lt').hidden=true;$('tag').hidden=true;cam.x=WW/2;cam.y=MY}
@@ -229,7 +229,7 @@ function newMatch(){if(NET.mode==='guest')return;NET.m++;mk();S.score=[0,0];S.cl
 function setAbbr(){for(const i of[0,1]){const a=$('a'+i);a.textContent=TM[i].ab;a.style.background=TM[i].c1==='#f2f2f2'||TM[i].c1==='#ffffff'?'#555':TM[i].c1;a.style.borderColor=TM[i].c2}}
 function goal(t){S.score[t]++;S.phase='goal';S.t=110;S.last=t;const k=ball.kicker;const own=k&&k.team!==t;S.scorer=k?(own?k.n+' (k.k.)':k.n):'';
   $('ltg').textContent='GOL!';$('ltn').textContent=`${Math.min(90,S.clock|0)+1}' ${S.scorer} · ${TM[t].ab}`;$('lt').hidden=false;
-  sfx('goal');sfx('net');S.shake=8;cheer=200;for(const p of P){p.celeb=null;if(p.team===t&&!p.gk){p.jump=1;p.celeb=['cc','cf'][Math.random()*2|0]}}if(k&&!own){k.jump=1;k.celeb=['cv','cc','cf'][Math.random()*3|0]}}
+  sfx('goal');sfx('net');S.shake=8;cheer=200;for(const p of P){p.celeb=null;if(p.team===t&&!p.gk){p.jump=1;p.celeb=['cc','cf'][Math.random()*2|0]}}if(k&&!own){k.jump=1;k.celeb=['cv','cc','cf'][Math.random()*3|0];if(k.aer||k.down>0){if(k.down>0)k.down=Math.min(k.down,14);S.t=170}}}
 function endMatch(){S.phase='end';sfx('whistle3');const[a,b]=S.score;$('res').textContent=a===b?'Beraberlik':(a>b)===(myTeam()===0)?'Galibiyet':'Mağlubiyet';
   $('resS').textContent=`${TM[0].ab} ${a} - ${b} ${TM[1].ab}`;const st=S.stats,tot=st.pos[0]+st.pos[1]||1;
   $('stats').innerHTML=[['%'+Math.round(st.pos[0]/tot*100),'Topla oynama','%'+Math.round(st.pos[1]/tot*100)],[st.sut[0],'Şut',st.sut[1]],[st.pas[0],'Pas',st.pas[1]],[st.tk[0],'Top kapma',st.tk[1]]].map(r=>`<span>${r[0]}</span><b>${r[1]}</b><span>${r[2]}</span>`).join('');
@@ -537,7 +537,7 @@ function buildMx(p,t){const kit=p.gk?t.gk:t.c1,shorts=p.gk?'#1a1a1a':t.sh,socks=
   const r={root,mixer,acts,cur:null,mx:true,one:null};play(r,p.gk?'gkIdle':'idle',0);return r}
 function play(r,k,fade){const a=r.acts[k];if(!a||r.cur===k)return a;const old=r.acts[r.cur];a.reset();a.enabled=true;a.setEffectiveWeight(1);a.play();if(old)old.crossFadeTo(a,fade??.2,false);r.cur=k;return a}
 function syncMx(p,r,dt){const v=hyp(p.vx,p.vy);
-  if(S.phase==='goal'&&p.celeb&&r.acts[p.celeb]){r.one=null;r.root.position.set(X(p.x),0,Z(p.y));const tf=0,d=tf-r.root.rotation.y;r.root.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*4);play(r,p.celeb,.25);r.mixer.update(dt);return}
+  if(S.phase==='goal'&&p.celeb&&r.acts[p.celeb]&&!p.aer&&!(p.down>0)&&!r.lying&&!(r.rise>0)&&!(p.stun>0)&&!r.aerOn){r.one=null;r.root.rotation.x=0;r.root.position.set(X(p.x),0,Z(p.y));const tf=0,d=tf-r.root.rotation.y;r.root.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*4);play(r,p.celeb,.25);r.mixer.update(dt);return}
   let ay=0,tilt=0,hip=-1;const HH=18,af=p.aer&&p.aer.f!=null?p.aer.f:-1;
   if(af>=0){if(p.aer.k==='bike'){const e=Math.min(1,af/14),pk=Math.min(34,Math.max(14,(p.aer.cz||30)-6));tilt=-1.3*(1-(1-e)*(1-e));hip=af<16?HH+(pk-HH)*Math.sin(af/16*Math.PI/2):af<22?pk:af<36?6+(pk-6)*(1+Math.cos((af-22)/14*Math.PI))/2:6}else if((p.aer.cz||36)<24){const cz=Math.max(8,p.aer.cz),C=(a,b)=>(1-Math.cos(Math.min(1,Math.max(0,(af-a)/(b-a)))*Math.PI))/2;tilt=1.45*(C(0,16)-C(38,60));hip=af<18?HH+(cz-HH)*C(0,18):af<40?cz+(5-cz)*C(18,32):5+(HH-5)*C(40,60)}else{const jh=Math.min(20,Math.max(3,(p.aer.cz||36)-27));ay=af<40?Math.sin(af/40*Math.PI)*jh:0}}
   else if((r.lying||r.aerOn==='pk')&&p.down>0){tilt=-1.4;hip=6}else if(r.rise>0){r.rise-=dt*60;const k=Math.max(0,r.rise/25);tilt=-1.4*k;hip=6+(HH-6)*(1-k)}
@@ -545,7 +545,7 @@ function syncMx(p,r,dt){const v=hyp(p.vx,p.vy);
   if(hip>=0){const st=Math.sin(tilt);r.root.position.set(X(p.x)-HH*st*Math.sin(face),hip-HH*Math.cos(tilt),Z(p.y)-HH*st*Math.cos(face))}
   else r.root.position.set(X(p.x),ay||(p.jump?Math.abs(Math.sin(p.jump))*10:0),Z(p.y));
   if(af>=0){const want=p.aer.k==='bike'?'pk':'head';if(!r.aerOn){r.aerOn=want;r.one=want;r.oneT=0;r.startAt=want==='pk'?.35:.2;r.ts=want==='pk'?1:1.3}}
-  else if(r.aerOn){if(r.aerOn==='pk'&&p.down>0)r.lying=1;r.aerOn=0}
+  else if(r.aerOn){if(r.aerOn==='pk'){if(p.down>0)r.lying=1;else{r.rise=25;r.one='up';r.oneT=0;r.startAt=.55;r.ts=1.4}}r.aerOn=0}
   if(r.aerOn==='pk'&&af>21&&r.one==='pk'&&r.acts.pk)r.acts.pk.timeScale=.15;
   if(r.lying&&p.down<=0){r.lying=0;r.rise=25;r.one='up';r.oneT=0;r.startAt=.55;r.ts=1.4}
   if(r.lying){r.one=null;play(r,'idle',.25);r.mixer.update(dt);return}
