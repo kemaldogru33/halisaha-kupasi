@@ -195,8 +195,8 @@ function passGround(p,m){const tx=m.x+m.vx*12,ty=m.y+m.vy*12,d=hyp(tx-ball.x,ty-
 function passThrough(p,m){const d=TM[p.team].dir;let tx=m.x+d*120+m.vx*10,ty=m.y+m.vy*10;tx=clamp(tx,L+30,R-30);ty=clamp(ty,T+30,B-30);
   const dist=hyp(tx-ball.x,ty-ball.y),spd=clamp(dist/55*1.05+2.4,6,15);const a=Math.atan2(ty-ball.y,tx-ball.x)+err(p,.4)*.3;
   kick(p,Math.cos(a),Math.sin(a),spd,0,'pass');ball.target=m;m.recv=80;m.rx=tx;m.ry=ty;stat(p,'pas')}
-function passLob(p,m,tx,ty){if(m){tx=m.x+m.vx*25;ty=m.y+m.vy*25}const dist=hyp(tx-ball.x,ty-ball.y),vz=clamp(3+dist/170,3.6,6),air=2*vz/.32;
-  const spd=clamp(dist/(air*1.05),3,14);const a=Math.atan2(ty-ball.y,tx-ball.x)+err(p,.35)*.3;kick(p,Math.cos(a),Math.sin(a),spd,vz,'kick');
+function passLob(p,m,tx,ty){if(m){tx=m.x+m.vx*25;ty=m.y+m.vy*25}const dist=hyp(tx-ball.x,ty-ball.y),cross=m&&uOf(m.team,m.x)>.62,vz=cross?clamp(3.4+dist/150,5,6.4):clamp(3+dist/170,3.6,6),air=cross?(vz+Math.sqrt(vz*vz-.64*33))/.32:2*vz/.32;
+  const spd=clamp(dist/(cross?air:air*1.05),3,14);const a=Math.atan2(ty-ball.y,tx-ball.x)+err(p,.35)*.3;kick(p,Math.cos(a),Math.sin(a),spd,vz,'kick');
   if(m){ball.target=m;m.recv=air+30;m.rx=tx;m.ry=ty}stat(p,'pas')}
 function shoot(p,pw,aimY,finesse){const d=TM[p.team].dir,gx=d===1?R+GD/2:L-GD/2;const acc=1.1-p.sut/100;
   let ty=aimY+(rnd()-.5)*(finesse?40:85)*acc*(.6+pw*.8);let spd=(8.5+pw*9)*(0.75+p.sut/400)*(finesse?.78:1);
@@ -210,7 +210,7 @@ const GKA={throw:{a:'gkThrow',s:.6,rel:1.45,ts:1.3},kick:{a:'gkKick',s:1.2,rel:2
 function gkDo(p,k,fn){if(p.gkAct)return;const c=GKA[k];p.gkAct={k,fn,t:TPL?(c.rel-c.s)/c.ts*60:4};p.hold=0}
 function aerTry(p,aim){const T=p.team,gx=TM[T].dir===1?R:L,gdx=gx-p.x,gdy=MY-p.y,gd=hyp(gdx,gdy)||1,dot=(p.fx*gdx+p.fy*gdy)/gd;
   const bike=dot<-.15&&ball.z<46&&uOf(T,p.x)>.5;p.aer={k:bike?'bike':'head',f:null,arm:40,aim:aim||0}}
-const AH=a=>a.k==='bike'?18:20,AL=a=>a.k==='bike'?64:a.cz&&a.cz<24?62:44;
+const AH=a=>a.k==='bike'?18:20,AL=a=>a.k==='bike'?64:a.cz&&a.cz<12?62:44;
 function aerPred(H){return[ball.x+ball.vx*H,ball.y+ball.vy*H,ball.z+ball.vz*H-.16*H*H]}
 function aerHit(p){{const bk=p.aer.k==='bike';ball.x=p.x+p.fx*(bk?2:7);ball.y=p.y+p.fy*(bk?2:7);}const T=p.team,a=p.aer,gx=TM[T].dir===1?R+GD/2:L-GD/2,att=uOf(T,p.x)>.55,bike=a.k==='bike';let tx,ty;
   if(att){tx=gx;ty=MY+a.aim*48+(rnd()-.5)*(bike?170:85)*(1.25-p.sut/100)}else{const f=hyp(p.fx,p.fy)||1;tx=p.x+p.fx/f*(bike?-260:260);ty=p.y+p.fy/f*(bike?-260:260)}
@@ -355,8 +355,8 @@ function step(dt,first){
     else if(p.down>0){p.down-=dt;p.tx=p.ty=0;p.vx*=.82;p.vy*=.82}
     else{if(p.kickLock>0){p.kickLock-=dt;p.tx*=.12;p.ty*=.12}const a=Math.min(1,(p.dive>0?.5:(p.kickLock>0?.35:.18))*dt);p.vx+=(p.tx-p.vx)*a;p.vy+=(p.ty-p.vy)*a}
     if(p.dive>0)p.dive-=dt;if(p.reb>0)p.reb-=dt;if(p.aer){const a=p.aer,H=AH(a);
-      if(a.f==null){a.arm-=dt;const bv=ball.vx*ball.vx+ball.vy*ball.vy,tc=bv>.01?Math.max(0,-((ball.x-p.x)*ball.vx+(ball.y-p.y)*ball.vy)/bv):99,hh=Math.min(H,tc),q=aerPred(hh);if(!ball.owner&&live&&tc<=H+2&&hyp(q[0]-p.x,q[1]-p.y)<42&&q[2]>4&&q[2]<66){a.f=H-hh;a.cz=q[2]}else if(a.arm<=0||ball.owner)p.aer=null}
-      else{a.f+=dt;if(!a.hit&&live&&a.f>=H&&a.f<H+7&&!ball.owner&&hyp(p.x-ball.x,p.y-ball.y)<34&&ball.z>4&&ball.z<66)aerHit(p);
+      if(a.f==null){a.arm-=dt;const bv=ball.vx*ball.vx+ball.vy*ball.vy,tc=bv>.01?Math.max(0,-((ball.x-p.x)*ball.vx+(ball.y-p.y)*ball.vy)/bv):99;let hc=tc;if(a.k==='head'){for(let t=0;t<=tc;t++){if(ball.vz-.32*t<0&&aerPred(t)[2]<=40){hc=t;break}}}const hh=Math.min(H,hc),q=aerPred(hh);if(!ball.owner&&live&&hc<=H+2&&hyp(q[0]-p.x,q[1]-p.y)<(a.k==='head'?50:42)&&q[2]>4&&q[2]<66){a.f=H-hh;a.cz=q[2];if(a.k==='head'){const dx=q[0]-p.x,dy=q[1]-p.y,d=hyp(dx,dy)||1,m=Math.max(0,d-6);a.tx=p.x+dx/d*m;a.ty=p.y+dy/d*m}}else if(a.arm<=0||ball.owner)p.aer=null}
+      else{if(a.tx!=null&&!a.hit&&a.f<H){const k=Math.min(1,dt/Math.max(1,H-a.f));p.x+=(a.tx-p.x)*k;p.y+=(a.ty-p.y)*k;p.vx*=.5;p.vy*=.5}a.f+=dt;if(!a.hit&&live&&a.f>=H&&a.f<H+7&&!ball.owner&&hyp(p.x-ball.x,p.y-ball.y)<(a.k==='head'?44:34)&&ball.z>4&&ball.z<66)aerHit(p);
         if(a.k==='bike'&&a.f>=H+7&&!a.down){a.down=1;p.down=Math.max(p.down,AL(a)-a.f+46)}
         if(a.f>AL(a))p.aer=null}}
     else if(!p.gk&&!isH(p)&&live&&ball.target===p&&!ball.owner&&ball.z>6&&p.aerK!==NET.kc&&uOf(p.team,p.x)>.62){const q=aerPred(20);if(q[2]>20&&q[2]<56&&hyp(q[0]-p.x,q[1]-p.y)<30){p.aerK=NET.kc;if(rnd()<.55){const gx=TM[p.team].dir===1?R:L,dot=(p.fx*(gx-p.x)+p.fy*(MY-p.y))/(hyp(gx-p.x,MY-p.y)||1);p.aer={k:dot<-.3&&q[2]<44&&rnd()<.4?'bike':'head',f:0,arm:0,cz:q[2],aim:(rnd()-.5)*1.6}}}}
@@ -397,7 +397,7 @@ function stepBall(dt,live){const o=ball.owner;
     const d=hyp(p.x-ball.x,p.y-ball.y);if(d>reach)continue;
     const inBox=uOf(p.team,p.x)<PA/(R-L)+.02&&Math.abs(p.y-MY)<PAY;
     if(p.gk&&inBox){const q=p.kal/100*(cpu(p)?DIFF[S.diff].gk:1);
-      if(ball.shot&&sp>8){const side=clamp((Math.abs(ball.y-MY)-18)/40,0,1),miss=clamp((sp-10)/12,0,.7)*(1.3-q)+side*.2+(p.reb>0?.4:0)+(ball.aer===1?.32:ball.aer===2?.22:0);if(rnd()<miss){p.nt=25;continue}
+      if(ball.shot&&sp>8){const side=clamp((Math.abs(ball.y-MY)-18)/40,0,1),miss=clamp((sp-10)/12,0,.7)*(1.3-q)+side*.2+(p.reb>0?.4:0)+(ball.aer===1?.52:ball.aer===2?.44:0);if(rnd()<miss){p.nt=25;continue}
         if(sp>8+q*8){ball.vx=-ball.vx*.35;ball.vy=(rnd()-.5)*8;ball.vz=2.5;p.nt=22;p.reb=110;ball.last=p.team;ball.shot=0;sfx('catch');dust(ball.x,ball.y,5,'#fff');continue}}
       ball.owner=p;p.hold=0;sfx('catch')}
     else{if(ball.target&&ball.target!==p&&ball.target.team===p.team&&p.team===ball.last&&sp>5)continue;
@@ -524,6 +524,13 @@ function loadAssets(){if(!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils)
     for(const[n,g]of as){const cl=g&&g.animations[0];if(!cl)continue;cl.name=n;if(n===AN.tackle){for(const t of cl.tracks)if(/Hips\.position$/.test(t.name)){const v=t.values,z=[];for(let i=0;i<v.length/3;i++)z.push(v[i*3+2]);TCV={t:Array.from(t.times),z}}}const sp=stripRoot(cl);if(n===AN.jog)JOG=sp||1;CLIPS[n]=cl}
     TPL.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;const m=o.material;if(m){m.metalness=0;m.metalnessMap=null;m.roughness=.8;m.needsUpdate=true}}});return true}).catch(e=>{console.warn('model yüklenemedi',e);TPL=null;return false})}
 function tintMat(m,c){const n=m.clone();n.color=new THREE.Color(c).lerp(new THREE.Color('#ffffff'),.18).convertSRGBToLinear().multiplyScalar(1.25);if(n.map)n.map.encoding=THREE.sRGBEncoding;return n}
+const BK=[[0,.9,1.2,0,.3,.1],[8,1.6,.7,.3,.9,.3],[14,.7,.4,1.9,1.1,.35],[19,.2,.25,2.5,.1,.35],[25,.4,.5,1.5,.4,.3],[33,.5,.6,.8,.5,.15],[44,.3,.4,.3,.4,0],[64,.25,.35,.25,.35,0]];
+const BX=new THREE.Vector3(1,0,0),BQ=new THREE.Quaternion();
+function bikePose(p,r){const dbg=window.__poseT!=null&&p===window.__poseP;if(!dbg&&(!p.aer||p.aer.k!=='bike'||p.aer.f==null))return;const f=dbg?window.__poseT:p.aer.f;
+  if(!r.bb){r.bb={};r.root.traverse(o=>{if(!o.isBone)return;for(const k of['LeftUpLeg','LeftLeg','RightUpLeg','RightLeg','Spine','LeftArm','RightArm'])if(o.name.endsWith(k)&&!r.bb[k])r.bb[k]={b:o,q0:o.quaternion.clone()}})}
+  let i=0;while(i<BK.length-2&&f>BK[i+1][0])i++;const A=BK[i],B=BK[i+1],u=Math.min(1,Math.max(0,(f-A[0])/(B[0]-A[0]))),e=u*u*(3-2*u),v=j=>A[j]+(B[j]-A[j])*e;
+  const set=(k,a)=>{const x=r.bb[k];if(x){x.b.quaternion.copy(x.q0).multiply(BQ.setFromAxisAngle(BX,a))}};
+  set('LeftUpLeg',v(1));set('LeftLeg',-v(2));set('RightUpLeg',v(3));set('RightLeg',-v(4));set('Spine',-v(5));const w=Math.min(1,f/6)*(f<40?1:Math.max(0,1-(f-40)/20));for(const k of['LeftArm','RightArm']){const x=r.bb[k];if(x)x.b.quaternion.slerp(x.q0,w*.85)}}
 function buildMx(p,t){const kit=p.gk?t.gk:t.c1,shorts=p.gk?'#1a1a1a':t.sh,socks=p.gk?'#1a1a1a':t.c1;
   const root=new THREE.Group(),model=THREE.SkeletonUtils.clone(TPL);model.scale.setScalar(MSCALE);root.add(model);root.scale.setScalar(PS*1.22);scene.add(root);
   let spine=null;
@@ -539,12 +546,12 @@ function play(r,k,fade){const a=r.acts[k];if(!a||r.cur===k)return a;const old=r.
 function syncMx(p,r,dt){const v=hyp(p.vx,p.vy);
   if(S.phase==='goal'&&p.celeb&&r.acts[p.celeb]&&!p.aer&&!(p.down>0)&&!r.lying&&!(r.rise>0)&&!(p.stun>0)&&!r.aerOn){r.one=null;r.root.rotation.x=0;r.root.position.set(X(p.x),0,Z(p.y));const tf=0,d=tf-r.root.rotation.y;r.root.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*4);play(r,p.celeb,.25);r.mixer.update(dt);return}
   let ay=0,tilt=0,hip=-1;const HH=18,af=p.aer&&p.aer.f!=null?p.aer.f:-1;
-  if(af>=0){if(p.aer.k==='bike'){const e=Math.min(1,af/14),pk=Math.min(34,Math.max(14,(p.aer.cz||30)-6));tilt=-1.3*(1-(1-e)*(1-e));hip=af<16?HH+(pk-HH)*Math.sin(af/16*Math.PI/2):af<22?pk:af<36?6+(pk-6)*(1+Math.cos((af-22)/14*Math.PI))/2:6}else if((p.aer.cz||36)<24){const cz=Math.max(8,p.aer.cz),C=(a,b)=>(1-Math.cos(Math.min(1,Math.max(0,(af-a)/(b-a)))*Math.PI))/2;tilt=1.45*(C(0,16)-C(38,60));hip=af<18?HH+(cz-HH)*C(0,18):af<40?cz+(5-cz)*C(18,32):5+(HH-5)*C(40,60)}else{const jh=Math.min(20,Math.max(3,(p.aer.cz||36)-27));ay=af<40?Math.sin(af/40*Math.PI)*jh:0}}
+  if(af>=0){if(p.aer.k==='bike'){const e=Math.min(1,af/14),pk=Math.min(34,Math.max(14,(p.aer.cz||30)-6));tilt=-1.3*(1-(1-e)*(1-e));hip=af<16?HH+(pk-HH)*Math.sin(af/16*Math.PI/2):af<22?pk:af<36?6+(pk-6)*(1+Math.cos((af-22)/14*Math.PI))/2:6}else if((p.aer.cz||36)<12){const cz=Math.max(8,p.aer.cz),C=(a,b)=>(1-Math.cos(Math.min(1,Math.max(0,(af-a)/(b-a)))*Math.PI))/2;tilt=1.45*(C(0,16)-C(38,60));hip=af<18?HH+(cz-HH)*C(0,18):af<40?cz+(5-cz)*C(18,32):5+(HH-5)*C(40,60)}else{const jh=Math.min(20,Math.max(9,(p.aer.cz||36)-24));ay=af<40?Math.sin(af/40*Math.PI)*jh:0}}
   else if((r.lying||r.aerOn==='pk')&&p.down>0){tilt=-1.4;hip=6}else if(r.rise>0){r.rise-=dt*60;const k=Math.max(0,r.rise/25);tilt=-1.4*k;hip=6+(HH-6)*(1-k)}
   let face=Math.atan2(p.fx,p.fy);r.root.rotation.order='YXZ';r.root.rotation.y=face;r.root.rotation.x=tilt;
   if(hip>=0){const st=Math.sin(tilt);r.root.position.set(X(p.x)-HH*st*Math.sin(face),hip-HH*Math.cos(tilt),Z(p.y)-HH*st*Math.cos(face))}
   else r.root.position.set(X(p.x),ay||(p.jump?Math.abs(Math.sin(p.jump))*10:0),Z(p.y));
-  if(af>=0){const want=p.aer.k==='bike'?'pk':'head';if(!r.aerOn){r.aerOn=want;r.one=want;r.oneT=0;r.startAt=want==='pk'?.35:.2;r.ts=want==='pk'?1:1.3}}
+  if(af>=0){const want=p.aer.k==='bike'?'pk':'head';if(!r.aerOn){r.aerOn=want;r.one=want==='pk'?'idle':want;r.oneT=0;r.startAt=want==='pk'?.35:.2;r.ts=want==='pk'?1:1.3}}
   else if(r.aerOn){if(r.aerOn==='pk'){if(p.down>0)r.lying=1;else{r.rise=25;r.one='up';r.oneT=0;r.startAt=.55;r.ts=1.4}}r.aerOn=0}
   if(r.aerOn==='pk'&&af>21&&r.one==='pk'&&r.acts.pk)r.acts.pk.timeScale=.15;
   if(r.lying&&p.down<=0){r.lying=0;r.rise=25;r.one='up';r.oneT=0;r.startAt=.55;r.ts=1.4}
@@ -572,7 +579,7 @@ function syncMx(p,r,dt){const v=hyp(p.vx,p.vy);
   else k='idle';
   const a=play(r,k,.22);if(a)a.timeScale=ts;r.mixer.update(dt)}
 
-function syncPlayers(dt){for(const p of P){let r=PM.get(p);if(!r){r=TPL?buildMx(p,TM[p.team]):buildPlayer(p,TM[p.team]);PM.set(p,r)}if(r.mx){syncMx(p,r,dt/60);continue}
+function syncPlayers(dt){for(const p of P){let r=PM.get(p);if(!r){r=TPL?buildMx(p,TM[p.team]):buildPlayer(p,TM[p.team]);PM.set(p,r)}if(r.mx){syncMx(p,r,dt/60);bikePose(p,r);continue}
   const{root,body,legs,arms}=r,v=hyp(p.vx,p.vy),run=Math.min(1,v/2.3),ph=p.anim;
   root.position.set(X(p.x),p.jump?Math.abs(Math.sin(p.jump))*10:0,Z(p.y));root.rotation.y=Math.atan2(p.fx,p.fy);
   body.rotation.set(run*.16,0,0);body.position.set(0,0,0);
