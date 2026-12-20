@@ -83,7 +83,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style></head>
 <body>
 <canvas id="g" aria-label="3D halı saha"></canvas><canvas id="c"></canvas>
-<div id="bar"><span class="ab" id="a0">LMN</span><span id="sc"><span id="s0">0</span>-<span id="s1">0</span></span><span class="ab" id="a1">YTP</span><span id="clk">00:00</span></div>
+<div id="bar"><span class="ab" id="a0">KRM</span><span id="sc"><span id="s0">0</span>-<span id="s1">0</span></span><span class="ab" id="a1">RKS</span><span id="clk">00:00</span></div>
 <div id="info"><b id="pn"></b><span id="pr"></span><div class="meter" id="stm"><i></i></div><div class="meter" id="pw"><i></i></div></div>
 <canvas id="radar" width="380" height="216"></canvas>
 <div id="lt" hidden><span class="g" id="ltg">GOL!</span><span class="n" id="ltn"></span></div>
@@ -130,9 +130,9 @@ const cv=$('c'),ctx=cv.getContext('2d'),rc=$('radar'),rx=rc.getContext('2d');
 const touch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);if(touch)document.body.classList.add('touch');
 
 const TEAMS=[
- {name:'Liman SK',ab:'LMN',c1:'#13294b',c2:'#ff7a00',sh:'#13294b',gk:'#2bb673',pl:[
+ {name:'FC Korum',ab:'KRM',c1:'#13294b',c2:'#ff7a00',sh:'#13294b',gk:'#2bb673',pl:[
   ['Alper Şahin',1,'KL',62,40,60,45,84],['Mustafa Almaz',4,'DF',70,55,68,82],['Ali Tıraş',5,'DF',74,50,70,79],['Eşref Yılmaz',10,'FW',86,82,84,40],['M. Ali Öztürk',9,'FW',88,86,72,35]]},
- {name:'Yıldıztepe FK',ab:'YTP',c1:'#c8102e',c2:'#ffffff',sh:'#ffffff',gk:'#1b1b1b',pl:[
+ {name:'Real Köselerli',ab:'RKS',c1:'#c8102e',c2:'#ffffff',sh:'#ffffff',gk:'#1b1b1b',pl:[
   ['Murat Filik',1,'KL',60,40,62,44,82],['Kemal Doğru',3,'DF',72,52,66,84],['Selim Kanar',6,'DF',76,60,76,76],['Ahmet Çakmak',8,'FW',84,80,86,48],['Emre Arayıcı',11,'FW',90,83,70,36]]}];
 const SKINS=['#f1c7a5','#e0ae88','#c58b62','#8d5a3b','#5e3b26'],HAIRS=['#1c1410','#3b2416','#6b4a2a','#141414','#a77b45','#2b2b2b'];
 const ROLES=[{u:.03,v:0},{u:.24,v:-.34},{u:.24,v:.34},{u:.56,v:-.3},{u:.56,v:.3}];
