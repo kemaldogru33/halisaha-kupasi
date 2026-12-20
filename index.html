@@ -350,8 +350,8 @@ function step(dt,first){
   else for(const p of P){p.tx*=.9;p.ty*=.9;if(p.jump)p.jump+=dt*.22}
   for(const p of P){
     if(p.gk&&live){if(p.dive>0&&!p.dvT)p.dvT=1;if(p.dvT){p.dvT+=dt;if(p.dvT>34){p.dive=0;if(!p.down)p.down=36}if(p.dvT>34+36&&p.down<=0)p.dvT=0}}
-    if(p.gkAct){p.tx=p.ty=0;p.vx*=.8;p.vy*=.8;p.gkAct.t-=dt;if(p.gkAct.t<=0){const f=p.gkAct.fn;p.gkAct=null;if(ball.owner===p)f()}}
-    if(p.stun>0){p.stun-=dt;p.vx*=.9;p.vy*=.9}else if(p.dash>0){p.dash-=dt;if(TCV){p.dashT+=dt;const d=(rootZ(TK_S+p.dashT/60*TK_TS)-rootZ(TK_S))*MSCALE*PS*1.22;p.vx=(p.d0x+p.dfx*d-p.x)/dt;p.vy=(p.d0y+p.dfy*d-p.y)/dt;p.fx=p.dfx;p.fy=p.dfy}else{p.vx*=.97;p.vy*=.97}if(p.dash<=0){p.down=TCV?30:46;p.vx=p.vy=0}}
+    if(p.gkAct){p.tx=p.ty=0;p.vx*=.8;p.vy*=.8;p.gkAct.t-=dt;if(p.gkAct.t<=0){const f=p.gkAct.fn;p.gkAct=null;p.down=Math.max(p.down,34);if(ball.owner===p)f()}}
+    if(p.stun>0){p.stun-=dt;p.vx*=.9;p.vy*=.9;if(p.stun<=0&&!p.gk)p.down=Math.max(p.down,58)}else if(p.dash>0){p.dash-=dt;if(TCV){p.dashT+=dt;const d=(rootZ(TK_S+p.dashT/60*TK_TS)-rootZ(TK_S))*MSCALE*PS*1.22;p.vx=(p.d0x+p.dfx*d-p.x)/dt;p.vy=(p.d0y+p.dfy*d-p.y)/dt;p.fx=p.dfx;p.fy=p.dfy}else{p.vx*=.97;p.vy*=.97}if(p.dash<=0){p.down=TCV?30:46;p.vx=p.vy=0}}
     else if(p.down>0){p.down-=dt;p.tx=p.ty=0;p.vx*=.82;p.vy*=.82}
     else{if(p.kickLock>0){p.kickLock-=dt;p.tx*=.12;p.ty*=.12}const a=Math.min(1,(p.dive>0?.5:(p.kickLock>0?.35:.18))*dt);p.vx+=(p.tx-p.vx)*a;p.vy+=(p.ty-p.vy)*a}
     if(p.dive>0)p.dive-=dt;if(p.reb>0)p.reb-=dt;if(p.aer){const a=p.aer,H=AH(a);
@@ -558,8 +558,9 @@ function syncMx(p,r,dt){const v=hyp(p.vx,p.vy);
   if(p.gk&&p.dive>8&&r.one!=='diveL'&&r.one!=='diveR'){const ro=Math.atan2(p.fx,p.fy),sd=p.vx*Math.cos(ro)-p.vy*Math.sin(ro);r.one=sd>0?'diveL':'diveR';r.oneT=0;r.startAt=.12;r.ts=2.1}
   if(r.one){r.oneT+=dt;const a=play(r,r.one,.1);if(a&&r.oneT<=dt){a.timeScale=r.ts||1;r.cts=r.ts||1;r.ts=0}if(a&&r.startAt){a.time=a.getClip().duration*r.startAt;r.st=r.startAt;r.startAt=0}else if(r.oneT<=dt)r.st=0;const len=a?a.getClip().duration*(1-(r.st||0))/(r.cts||1):0;let end=!a||r.oneT>len*.95;
     if(r.one==='pass'||r.one==='shot'||r.one==='pk')end=end||r.oneT>.8;
-    if(r.one==='trip'&&p.stun<=0){r.one='up';r.oneT=0;end=false}
+    if(r.one==='trip'&&p.stun<=0){r.one='up';r.oneT=0;r.startAt=.08;r.ts=1.55;end=false}
     if(r.one==='tackle'&&p.dash<=0&&p.down<=0&&r.oneT>.9)end=true;
+    if((r.one==='up'||r.one==='gkThrow'||r.one==='gkKick')&&p.down<=0&&hyp(p.vx,p.vy)>.6)end=true;
     if((r.one==='diveL'||r.one==='diveR')&&!p.dvT&&r.oneT>.9)end=true;
     if(end)r.one=null;else{r.mixer.update(dt);return}}
   if(p.gk&&ball.owner===p){play(r,'gkCatch',.15);r.mixer.update(dt);return}
