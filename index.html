@@ -422,7 +422,7 @@ function init3D(){
   const pitch=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshStandardMaterial({map:pt,roughness:.95}));pitch.rotation.x=-Math.PI/2;pitch.receiveShadow=true;scene.add(pitch);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(5000,4000),std('#22262b',1));ground.rotation.x=-Math.PI/2;ground.position.y=-.6;ground.receiveShadow=true;scene.add(ground);
   // ad boards
-  const ADS=[['HALI SAHA KUPASI','#ffe14d','#0d1117'],['ÇAY OCAĞI 7/24','#0d1117','#00e1ff'],['SPOR MAĞAZASI','#d61f3c','#ffffff'],['GECE MAÇI','#2a1340','#ffd23f']];
+  const ADS=[['HALI SAHA KUPASI','#ffe14d','#0d1117'],['HUZURKENT BÜFE','#0d1117','#00e1ff'],['KORUM BAKKAL','#d61f3c','#ffffff'],['GECE MAÇI','#2a1340','#ffd23f']];
   const adM=ADS.map(([t,bg,fg])=>new THREE.MeshStandardMaterial({roughness:.6,emissive:'#ffffff',emissiveIntensity:.25,emissiveMap:null,map:texCanvas(512,64,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font="800 40px 'Barlow Condensed',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText(t,w/2,h/2+2)})}));
   adM.forEach(m=>m.emissiveMap=m.map);const dark=std('#0d1117');
   const bw=(R-L+200)/8;for(let i=0;i<8;i++)for(const z of[T-34,B+34]){const b=mesh(new THREE.BoxGeometry(bw-4,18,2),[dark,dark,dark,dark,z>MY?dark:adM[i%4],z>MY?adM[(i+2)%4]:dark],scene,X(L-100+bw*(i+.5)),9,Z(z));b.castShadow=false}
