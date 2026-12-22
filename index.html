@@ -143,7 +143,7 @@ const ball={x:WW/2,y:MY,z:0,vx:0,vy:0,vz:0,owner:null,last:-1,kicker:null,curve:
 const cam={x:WW/2,y:MY,vw:900,vh:560,s:1};
 
 /* ---------- setup ---------- */
-const nrm=x=>String(x||'').toLocaleLowerCase('tr').replace(/\s+/g,' ').trim();
+const nrm=x=>String(x||'').toLocaleLowerCase('tr').replace(/[çğıiöşüâîû\u0307]/g,c=>({ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u',â:'a',î:'i',û:'u','\u0307':''})[c]||c).replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
 function nickMatch(NM){const lock=new Set();for(const T of[0,1]){const ord=[4,3,2,1];HU.filter(h=>h.team===T).forEach((h,j)=>{const slot=ord[j];if(slot==null)return;const dst=T*5+slot,nk=nrm(h.nick);if(!nk)return;const k=NM.findIndex((n,ix)=>nrm(n)===nk&&!lock.has(ix));if(k<0)return;[NM[k],NM[dst]]=[NM[dst],NM[k]];lock.add(dst)})}}
 function mk(names){P=[];TM=[{...TEAMS[S.sel[0]],dir:1},{...TEAMS[S.sel[1]],dir:-1}];
   const NM=names?names.slice():TEAMS.flatMap(t=>t.pl.map(d=>d[0]));if(!names)for(let i=NM.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[NM[i],NM[j]]=[NM[j],NM[i]]}if(!names)nickMatch(NM);S.names=NM;
@@ -159,7 +159,7 @@ const MYUID=Math.random().toString(36).slice(2,9);
 const isH=p=>!window.__auto&&HU.some(h=>h.p===p);
 const takenBy=(p,ex)=>HU.some(h=>h!==ex&&h.p===p);
 function nearestFree(T,x,y,ex,skip){let b=null,bd=1e9;for(const p of P){if(p.team!==T||p.gk||p===skip||takenBy(p,ex))continue;const d=hyp(p.x-x,p.y-y);if(d<bd){bd=d;b=p}}return b}
-function assignHU(){for(const T of[0,1]){const ord=[4,3,2,1].map(i=>P.find(p=>p.team===T&&p.i===i));HU.filter(h=>h.team===T).forEach((h,j)=>{h.p=ord[j]||null;h.CH=0;h.CK=''})}}
+function assignHU(){for(const T of[0,1]){const ord=[4,3,2,1].map(i=>P.find(p=>p.team===T&&p.i===i));HU.filter(h=>h.team===T).forEach((h,j)=>{h.p=ord[j]||null;h.CH=0;h.CK='';h.lock=!!(h.p&&nrm(h.nick)&&nrm(h.p.n)===nrm(h.nick))?h.p:null})}}
 const myTeam=()=>{const m=HU.find(h=>h.local);return NET.mode==='guest'?(NET.mt|0):m?m.team:0};
 const sk=p=>cpu(p)?DIFF[S.diff].m:1;
 const spdOf=p=>(1.9+p.hiz/100*1.35)*sk(p)*(.75+p.sta/400);
@@ -266,8 +266,8 @@ const held=a=>!!(kH[a]||tH[a]||gH[a]);
 
 function nearest(team,x,y,skip){let b=null,bd=1e9;for(const p of P){if(p.team!==team||p.gk||p===skip)continue;const d=hyp(p.x-x,p.y-y);if(d<bd){bd=d;b=p}}return b}
 function autoSwitch(T){const hs=HU.filter(h=>h.team===T);if(!hs.length)return;
-  for(const h of hs)if(!h.p||h.p.gk||takenBy(h.p,h))h.p=nearestFree(T,ball.x,ball.y,h);
-  const live=hs.filter(h=>h.p);if(!live.length)return;
+  for(const h of hs){if(h.lock&&P.includes(h.lock)){h.p=h.lock;continue}h.lock=null;if(!h.p||h.p.gk||takenBy(h.p,h))h.p=nearestFree(T,ball.x,ball.y,h)}
+  const live=hs.filter(h=>h.p&&!h.lock);if(!live.length)return;
   const give=p=>{if(!p||p.gk||takenBy(p))return;const h=live.find(h=>h.p===ball.kicker)||live.reduce((a,h)=>hyp(h.p.x-p.x,h.p.y-p.y)<hyp(a.p.x-p.x,a.p.y-p.y)?h:a);h.p=p};
   const o=ball.owner;if(o&&o.team===T){give(o);return}
   if(!o&&ball.target&&ball.target.team===T){give(ball.target);return}
@@ -296,8 +296,8 @@ function human(dt,hu,first){const pr=first&&hu.pr||{},rl=first&&hu.rl||{},inp=hu
     if((rl.shoot||rl.finesse)&&hu.CH>0){const aim=MY+(m>.2?my:0)*(rl.finesse?52:46);if(p.gk)passLob(p,null,toX(T,.55),MY+(m>.2?my:0)*200);else shoot(p,hu.CH,aim,!!rl.finesse);hu.CH=0}
   }else{
     hu.CH=0;const go=ball.owner;
-    if(go&&go.gk&&go.team===T){if(!go.gkAct){if(pr.pass||pr.through)gkDo(go,'throw',()=>passGround(go,p));else if(pr.lob||pr.finesse)gkDo(go,'kick',()=>passLob(go,p))}if(pr.switch||pr.shoot){const n=nearestFree(T,ball.x,ball.y,hu,p);if(n)hu.p=n}return}
-    if(pr.switch||pr.pass){const n=nearestFree(T,ball.x,ball.y,hu,p);if(n)hu.p=n}
+    if(go&&go.gk&&go.team===T){if(!go.gkAct){if(pr.pass||pr.through)gkDo(go,'throw',()=>passGround(go,p));else if(pr.lob||pr.finesse)gkDo(go,'kick',()=>passLob(go,p))}if(pr.switch||pr.shoot){const n=nearestFree(T,ball.x,ball.y,hu,p);if(n&&!hu.lock)hu.p=n}return}
+    if(pr.switch||pr.pass){const n=nearestFree(T,ball.x,ball.y,hu,p);if(n&&!hu.lock)hu.p=n}
     if(pr.shoot&&!ball.owner&&ball.z>9&&hyp(ball.x-p.x,ball.y-p.y)<80&&!p.aer)aerTry(p,m>.2?my:0);
     else if(pr.shoot&&p.dcd<=0){if(m>.2){p.fx=mx;p.fy=my}startDash(p)}
     if(p.aer&&!p.aer.hit&&p.aer.ch==null&&(p.aer.f==null||p.aer.f<AH(p.aer))){let H=Math.max(2,AH(p.aer)-(p.aer.f||0));if(p.aer.k==='bike'&&p.aer.f==null){H=2;for(let t=0;t<60;t++){if(ball.vz-.32*t<0&&aerPred(t)[2]<=28){H=t;break}}}const q=aerPred(H),dx=q[0]-p.x,dy=q[1]-p.y,d=hyp(dx,dy)||1,sp=Math.min(d,spdOf(p)*1.25);p.tx=dx/d*sp;p.ty=dy/d*sp}
