@@ -268,7 +268,7 @@ const held=a=>!!(kH[a]||tH[a]||gH[a]);
 
 function nearest(team,x,y,skip){let b=null,bd=1e9;for(const p of P){if(p.team!==team||p.gk||p===skip)continue;const d=hyp(p.x-x,p.y-y);if(d<bd){bd=d;b=p}}return b}
 function autoSwitch(T){const hs=HU.filter(h=>h.team===T);if(!hs.length)return;
-  for(const h of hs){if(h.lock&&P.includes(h.lock)){h.p=h.lock;continue}if(!h.p||h.p.gk||takenBy(h.p,h))h.p=nearestFree(T,ball.x,ball.y,h);h.lock=h.p||null}
+  for(const h of hs){if(h.lock&&P.includes(h.lock)){h.p=h.lock;continue}if(!h.p||h.p.gk||takenBy(h.p,h)){const fr=P.filter(p=>p.team===T&&!p.gk&&!takenBy(p,h)),nn=nickTo(h.nick,fr.map(p=>p.n));h.p=nn?fr.find(p=>p.n===nn):nearestFree(T,ball.x,ball.y,h)}h.lock=h.p||null}
   return;
   const live=hs.filter(h=>h.p&&!h.lock);if(!live.length)return;
   const give=p=>{if(!p||p.gk||takenBy(p))return;const h=live.find(h=>h.p===ball.kicker)||live.reduce((a,h)=>hyp(h.p.x-p.x,h.p.y-p.y)<hyp(a.p.x-p.x,a.p.y-p.y)?h:a);h.p=p};
@@ -718,7 +718,7 @@ function lobbyUI(){const el=$('lobby');if(!NET.mode){el.hidden=true;lbKey='';ret
 const LI={mx:0,my:0,h:held};
 const r1=v=>Math.round(v*10)/10;
 let sendTick=0;
-function netHostSend(){if(!NET.room)return;sendTick++;const inMatch=S.phase!=='menu'&&P.length;if(sendTick%(inMatch?2:4))return;
+function netHostSend(){if(!NET.room)return;sendTick++;const inMatch=S.phase!=='menu'&&P.length;if(sendTick%(inMatch?3:4))return;
   const lob={sel:S.sel,len:S.len,hu:HU.map(h=>[h.uid,h.team,h.nick])};let s=null;
   if(inMatch){const lt=$('lt');s={m:NET.m,sel:S.sel,nm:S.names,len:S.len,ph:S.phase,t:r1(S.t),sc:S.score,clk:r1(S.clock),half:S.half,kc:NET.kc,
     b:[r1(ball.x),r1(ball.y),r1(ball.z),ball.owner?P.indexOf(ball.owner):-1,ball.shot?1:0],
@@ -728,8 +728,8 @@ function netHostSend(){if(!NET.room)return;sendTick++;const inMatch=S.phase!=='m
   NET.room.presence({role:'host',nick:NICK,uid:MYUID,lob,s}).catch(()=>{})}
 function netGuestFrame(pr,rl,raw){const R=NET.room;if(!R)return;
   for(const a of ACT){if(pr[a])NET.cnt.c[a]=(NET.cnt.c[a]|0)+1;if(rl[a])NET.cnt.r[a]=(NET.cnt.r[a]|0)+1}
-  const h={};for(const a of ACT)if(held(a))h[a]=1;
-  R.presence({role:'guest',nick:NICK,uid:MYUID,tm:NET.tm,i:{mx:r1(LI.mx),my:r1(LI.my),h,c:NET.cnt.c,r:NET.cnt.r}}).catch(()=>{});
+  const h={};for(const a of ACT)if(held(a))h[a]=1;NET.gt=(NET.gt|0)+1;
+  if(NET.gt%2===0||Object.keys(pr).some(a=>pr[a]||rl[a]))R.presence({role:'guest',nick:NICK,uid:MYUID,tm:NET.tm,i:{mx:r1(LI.mx),my:r1(LI.my),h,c:NET.cnt.c,r:NET.cnt.r}}).catch(()=>{});
   const s=NET.snap;
   if(!s||s.ph==='menu'){if(S.phase!=='menu'){S.phase='menu';P=[];HV=[];ctrl=null;$('end').hidden=$('pause').hidden=true;$('lt').hidden=$('tag').hidden=true;$('menu').hidden=false;lbKey=''}return}
   if(s.m!==NET.m||!P.length){NET.m=s.m;S.sel=s.sel;S.len=s.len;mk(s.nm);setAbbr();$('menu').hidden=$('end').hidden=$('pause').hidden=true;NET.lastKc=s.kc;NET.applied=0}
@@ -784,17 +784,19 @@ function pjLobby(){return{join:(name,opt)=>new Promise((res,rej)=>{const hub=!!(
   const me={peer:'',sameTab:true,presence:{}},fns=[],errs=[],cl=new Map();let closed=false,hubC=null,hubP=null,ids=[];
   const emit=()=>{const peers=[me];if(hub)for(const[id,c]of cl)peers.push({peer:id,sameTab:false,presence:c.p});else if(hubP&&hubC)peers.push({peer:hubC.peer,sameTab:false,presence:hubP});for(const f of fns){try{f({peers})}catch(e){console.error(e)}}};
   const fail=e=>{if(!closed)for(const f of errs)f(e)};
+  const bf=c=>{try{return c&&c.dataChannel?c.dataChannel.bufferedAmount:0}catch(e){return 0}};
+  const hb=setInterval(()=>{if(closed){clearInterval(hb);return}const k={t:'k'};if(hub){for(const c of cl.values())if(c.c.open)try{c.c.send(k)}catch(e){}}else if(hubC&&hubC.open)try{hubC.send(k)}catch(e){}},1000);
   const room={__pj:peer,onIds:null,ids:()=>ids,
-    presence:async p=>{me.presence={...me.presence,...p};if(hub){const m={t:'h',p:me.presence};for(const c of cl.values())if(c.c.open)try{c.c.send(m)}catch(e){}}else if(hubC&&hubC.open)try{hubC.send({t:'p',p:me.presence})}catch(e){}},
+    presence:async p=>{me.presence={...me.presence,...p};if(hub){const m={t:'h',p:me.presence};for(const c of cl.values())if(c.c.open&&bf(c.c)<65536)try{c.c.send(m)}catch(e){}}else if(hubC&&hubC.open&&bf(hubC)<16384)try{hubC.send({t:'p',p:me.presence})}catch(e){}},
     onPeers:(f,e)=>{fns.push(f);if(e)errs.push(e);setTimeout(emit,0);return()=>{}},
     leave:async()=>{closed=true;try{peer.destroy()}catch(e){}}};
   const sendIds=()=>{ids=[peer.id,...cl.keys()];for(const c of cl.values())if(c.c.open)try{c.c.send({t:'ids',ids})}catch(e){}if(room.onIds)room.onIds(ids)};
   peer.on('open',id=>{me.peer=id;
     if(hub){peer.on('connection',c=>{c.on('open',()=>{if(cl.size>=7){c.close();return}cl.set(c.peer,{c,p:{},t:Date.now()});c.send({t:'h',p:me.presence});sendIds();emit()});
-        c.on('data',d=>{const x=cl.get(c.peer);if(x)x.t=Date.now();if(x&&d&&d.t==='p'&&d.p&&typeof d.p==='object'){x.p=d.p;emit()}});const bye=()=>{if(cl.delete(c.peer)){sendIds();emit()}};c.on('close',bye);c.on('error',bye)});ids=[id];const iv=setInterval(()=>{if(closed){clearInterval(iv);return}const now=Date.now();for(const[k,x]of cl)if(now-x.t>20000){cl.delete(k);try{x.c.close()}catch(e){}sendIds();emit()}},2000);res(room)}
+        c.on('data',d=>{const x=cl.get(c.peer);if(x)x.t=Date.now();if(x&&d&&d.t==='p'&&d.p&&typeof d.p==='object'){x.p=d.p;emit()}});const bye=()=>{if(cl.delete(c.peer)){sendIds();emit()}};c.on('close',bye);c.on('error',bye)});ids=[id];const iv=setInterval(()=>{if(closed){clearInterval(iv);return}const now=Date.now();for(const[k,x]of cl)if(now-x.t>25000){cl.delete(k);try{x.c.close()}catch(e){}sendIds();emit()}},2000);res(room)}
     else{hubC=peer.connect(PX+name,{serialization:'json'});let ok=false;const to=setTimeout(()=>{if(!ok){rej({type:'timeout'});try{peer.destroy()}catch(e){}}},15000);
       hubC.on('open',()=>{ok=true;clearTimeout(to);res(room);hubC.send({t:'p',p:me.presence})});
-      let lastH=Date.now();const iv=setInterval(()=>{if(closed){clearInterval(iv);return}if(ok&&Date.now()-lastH>20000){clearInterval(iv);hubP=null;emit();fail(new Error('stale'))}},2000);
+      let lastH=Date.now();const iv=setInterval(()=>{if(closed){clearInterval(iv);return}if(ok&&Date.now()-lastH>25000){clearInterval(iv);hubP=null;emit();fail(new Error('stale'))}},2000);
       hubC.on('data',d=>{lastH=Date.now();if(!d)return;if(d.t==='h'&&d.p&&typeof d.p==='object'){hubP=d.p;emit()}else if(d.t==='ids'&&Array.isArray(d.ids)){ids=d.ids.map(String);if(room.onIds)room.onIds(ids)}});
       hubC.on('close',()=>{hubP=null;emit();fail(new Error('closed'))})}});
   peer.on('error',e=>{rej(e);if(e&&e.type==='peer-unavailable'&&!hub)try{peer.destroy()}catch(x){}fail(e)});
@@ -811,7 +813,8 @@ function vmStart(room){const peer=room.__pj;if(VM.peer===peer)return;VM.peer=pee
 function vmStop(){for(const c of VM.calls.values())try{c.close()}catch(e){}VM.calls.clear();for(const a of VM.auds.values())a.srcObject=null;VM.auds.clear();if(VM.mic){VM.mic.stop();VM.mic=null}VM.peer=null}
 const NOROOM='Online oyun burada açılamadı. İki oyuncunun da Claude hesabına giriş yapmış olması ve oyunun ikinize de Paylaş menüsünden davetle açılmış olması gerekir (herkese açık linkle çalışmaz).';
 async function netOpen(mode,code){if(NET.mode)return;ostat('Bağlanıyor...');const lobby=await getRoom();if(!lobby){ostat(ONCLAUDE?NOROOM:'Bağlantı kütüphanesi yüklenemedi. İnterneti kontrol edip tekrar dene.');return}
-  let room;try{room=await lobby.join('hs-'+code,{hub:mode==='host'})}catch(e){const t=e&&e.type;ostat(ONCLAUDE?NOROOM:t==='unavailable-id'?'Bu kod şu an kullanımda. Tekrar "Maç kur"a bas.':t==='peer-unavailable'||t==='timeout'?'Bu kodla açık bir oda bulunamadı. Kodu kontrol et.':'Bağlantı kurulamadı. İnterneti kontrol edip tekrar dene.');return}
+  let room;try{room=await lobby.join('hs-'+code,{hub:mode==='host'})}catch(e){const t=e&&e.type;if(mode==='guest'&&NET.rcCode===code&&(NET.rc|0)<8){NET.rc=(NET.rc|0)+1;ostat(`Bağlantı koptu, yeniden bağlanılıyor (${NET.rc}/8)...`);setTimeout(()=>{if(!NET.mode&&NET.rcCode===code)netOpen('guest',code)},3000);return}NET.rcCode=null;NET.rc=0;ostat(ONCLAUDE?NOROOM:t==='unavailable-id'?'Bu kod şu an kullanımda. Tekrar "Maç kur"a bas.':t==='peer-unavailable'||t==='timeout'?'Bu kodla açık bir oda bulunamadı. Kodu kontrol et.':'Bağlantı kurulamadı. İnterneti kontrol edip tekrar dene.');return}
+  if(NET.rcCode===code)NET.rc=0;
   Object.assign(NET,{mode,room,code,m:0,applied:0,snap:null,lob:null,tm:-1,mt:0,cnt:{c:{},r:{}},lastSc:'0,0',lastPh:'',peer:null});lbKey='';
   HU=mode==='host'?[{uid:MYUID,local:1,team:0,nick:NICK,p:null,CH:0,CK:'',inp:LI}]:[];
   $('olx').hidden=false;$('ohost').disabled=$('ojoin').disabled=true;
@@ -820,21 +823,23 @@ async function netOpen(mode,code){if(NET.mode)return;ostat('Bağlanıyor...');co
     if(mode==='host'){const gs=other.filter(p=>p.presence&&p.presence.role==='guest'&&p.presence.uid);
       for(const g of gs){const pr=g.presence;let h=HU.find(x=>x.uid===pr.uid);
         if(!h){if(HU.length>=8)continue;const c0=HU.filter(x=>x.team===0).length,c1=HU.length-c0,i0=pr.i||{};
-          h={uid:String(pr.uid).slice(0,12),team:c0<=c1?0:1,nick:'',p:null,CH:0,CK:'',raw:i0,lc:{...(i0.c||{})},lr:{...(i0.r||{})},inp:{mx:0,my:0}};const hh=h;h.inp.h=a=>!!(hh.raw&&hh.raw.h&&hh.raw.h[a]);HU.push(h)}
+          h={uid:String(pr.uid).slice(0,12),team:c0<=c1?0:1,nick:'',p:null,CH:0,CK:'',raw:i0,lc:{...(i0.c||{})},lr:{...(i0.r||{})},inp:{mx:0,my:0}};const hh=h;h.inp.h=a=>!!(hh.raw&&hh.raw.h&&hh.raw.h[a]);const gz=NET.gone&&NET.gone[h.uid];if(gz&&gz.m===NET.m&&HU.filter(x=>x.team===gz.team).length<4){h.team=gz.team;if(gz.p&&P.includes(gz.p)&&!HU.some(x=>x.p===gz.p)){h.p=gz.p;h.lock=gz.p}}HU.push(h)}
         h.nick=cleanNick(pr.nick);if(pr.i)h.raw=pr.i;
         if((pr.tm===0||pr.tm===1)&&pr.tm!==h.team&&(S.phase==='menu'||S.phase==='end')&&HU.filter(x=>x.team===pr.tm).length<4){h.team=pr.tm;h.p=null}}
-      const ids=new Set(gs.map(g=>g.presence.uid));for(let i=HU.length-1;i>=0;i--)if(!HU[i].local&&!ids.has(HU[i].uid))HU.splice(i,1);
+      const ids=new Set(gs.map(g=>g.presence.uid));for(let i=HU.length-1;i>=0;i--)if(!HU[i].local&&!ids.has(HU[i].uid)){const x=HU[i];NET.gone=NET.gone||{};NET.gone[x.uid]={team:x.team,p:x.lock||x.p,m:NET.m};HU.splice(i,1)}
       if(S.phase==='menu')lobbyUI()}
     else{const hst=other.find(p=>p.presence&&p.presence.role==='host');
       if(hst){if(!NET.peer)voiceStart('guest');NET.peer=hst.peer;const pr=hst.presence;
         if(pr.lob){NET.lob=pr.lob;if(S.phase==='menu'&&Array.isArray(pr.lob.sel)&&pr.lob.sel.join()!==S.sel.join()){S.sel=pr.lob.sel.map(x=>(x|0)%TEAMS.length);teamCard(0);teamCard(1)}if(S.phase==='menu'&&pr.lob.len&&pr.lob.len!==S.len){S.len=pr.lob.len;setLen()}}
         NET.snap=pr.s||null;if(S.phase==='menu')lobbyUI()}
       else if(NET.peer&&!other.some(p=>p.peer===NET.peer)){netLost()}}},()=>{netLost()})}
-function netLost(){if(!NET.mode)return;netClose();toMenu();ostat('Bağlantı koptu ya da maçı kuran kişi ayrıldı.')}
+function netLost(){if(!NET.mode)return;const g=NET.mode==='guest',code=NET.code;netClose();toMenu();
+  if(g&&code){NET.rcCode=code;NET.rc=(NET.rc|0)+1;if(NET.rc<=8){ostat(`Bağlantı koptu, yeniden bağlanılıyor (${NET.rc}/8)...`);setTimeout(()=>{if(!NET.mode&&NET.rcCode===code)netOpen('guest',code)},2500);return}}
+  NET.rc=0;NET.rcCode=null;ostat('Bağlantı koptu ya da maçı kuran kişi ayrıldı.')}
 function netClose(){voiceStop();const r=NET.room;NET.mode=null;NET.room=null;NET.snap=null;NET.lob=null;HU=[];HV=[];ctrl=null;if(r)r.leave().catch(()=>{});$('olx').hidden=true;$('ohost').disabled=$('ojoin').disabled=false;$('again').hidden=true;lobbyUI();teamCard(0);teamCard(1)}
 $('ohost').addEventListener('click',()=>{ac();if(needNick())return;netOpen('host',String(1000+Math.floor(Math.random()*9000)))});
 $('ojoin').addEventListener('click',()=>{ac();if(needNick())return;const c=($('ocode').value||'').replace(/\D/g,'');if(c.length!==4){ostat('4 haneli kodu gir.');return}netOpen('guest',c)});
-$('olx').addEventListener('click',()=>{if(NET.mode==='guest'){toMenu();ostat('');return}if(NET.mode==='host'&&S.phase!=='menu')toMenu();netClose();ostat('')});
+$('olx').addEventListener('click',()=>{NET.rcCode=null;NET.rc=0;if(NET.mode==='guest'){toMenu();ostat('');return}if(NET.mode==='host'&&S.phase!=='menu')toMenu();netClose();ostat('')});
 $('oswap').addEventListener('click',()=>{ac();if(NET.mode==='host'){const me=HU.find(h=>h.local);if(me&&HU.filter(h=>h.team===1-me.team).length<4){me.team=1-me.team;me.p=null}lobbyUI()}
   else if(NET.mode==='guest'&&NET.lob){const u=NET.lob.hu.find(u=>u[0]===MYUID);if(u)NET.tm=1-u[1]}});
 $('ostart').addEventListener('click',()=>{ac();if(NET.mode!=='host'||!HU.some(h=>h.team===0)||!HU.some(h=>h.team===1))return;newMatch()});
