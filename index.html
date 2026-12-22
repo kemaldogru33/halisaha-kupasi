@@ -267,6 +267,7 @@ const held=a=>!!(kH[a]||tH[a]||gH[a]);
 function nearest(team,x,y,skip){let b=null,bd=1e9;for(const p of P){if(p.team!==team||p.gk||p===skip)continue;const d=hyp(p.x-x,p.y-y);if(d<bd){bd=d;b=p}}return b}
 function autoSwitch(T){const hs=HU.filter(h=>h.team===T);if(!hs.length)return;
   for(const h of hs){if(h.lock&&P.includes(h.lock)){h.p=h.lock;continue}h.lock=null;if(!h.p||h.p.gk||takenBy(h.p,h))h.p=nearestFree(T,ball.x,ball.y,h)}
+  return;
   const live=hs.filter(h=>h.p&&!h.lock);if(!live.length)return;
   const give=p=>{if(!p||p.gk||takenBy(p))return;const h=live.find(h=>h.p===ball.kicker)||live.reduce((a,h)=>hyp(h.p.x-p.x,h.p.y-p.y)<hyp(a.p.x-p.x,a.p.y-p.y)?h:a);h.p=p};
   const o=ball.owner;if(o&&o.team===T){give(o);return}
