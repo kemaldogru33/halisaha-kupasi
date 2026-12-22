@@ -143,8 +143,10 @@ const ball={x:WW/2,y:MY,z:0,vx:0,vy:0,vz:0,owner:null,last:-1,kicker:null,curve:
 const cam={x:WW/2,y:MY,vw:900,vh:560,s:1};
 
 /* ---------- setup ---------- */
+const nrm=x=>String(x||'').toLocaleLowerCase('tr').replace(/\s+/g,' ').trim();
+function nickMatch(NM){const lock=new Set();for(const T of[0,1]){const ord=[4,3,2,1];HU.filter(h=>h.team===T).forEach((h,j)=>{const slot=ord[j];if(slot==null)return;const dst=T*5+slot,nk=nrm(h.nick);if(!nk)return;const k=NM.findIndex((n,ix)=>nrm(n)===nk&&!lock.has(ix));if(k<0)return;[NM[k],NM[dst]]=[NM[dst],NM[k]];lock.add(dst)})}}
 function mk(names){P=[];TM=[{...TEAMS[S.sel[0]],dir:1},{...TEAMS[S.sel[1]],dir:-1}];
-  const NM=names?names.slice():TEAMS.flatMap(t=>t.pl.map(d=>d[0]));if(!names)for(let i=NM.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[NM[i],NM[j]]=[NM[j],NM[i]]}S.names=NM;
+  const NM=names?names.slice():TEAMS.flatMap(t=>t.pl.map(d=>d[0]));if(!names)for(let i=NM.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[NM[i],NM[j]]=[NM[j],NM[i]]}if(!names)nickMatch(NM);S.names=NM;
   TM.forEach((t,ti)=>t.pl.forEach((d0,i)=>{const d=[NM[ti*5+i],...d0.slice(1)];const h=(d[0].length*7+d[1]*3+ti)%6;
     P.push({team:ti,i,n:d[0],num:d[1],pos:d[2],hiz:d[3],sut:d[4],pas:d[5],def:d[6],kal:d[7]||0,gk:i===0,
       skin:SKINS[(d[0].charCodeAt(0)+d[1])%5],hair:HAIRS[h],x:0,y:0,vx:0,vy:0,tx:0,ty:0,fx:t.dir,fy:0,anim:0,think:0,nt:0,dash:0,dcd:0,stun:0,hold:0,recv:0,rx:0,ry:0,sta:100,jump:0,dive:0})}));
