@@ -662,8 +662,8 @@ let bmK='';const BM={att:{bP:['PAS','pass'],bS:['ŞUT','shoot'],bF:['PLASE','fin
   def:{bP:['DEĞİŞTİR','pass'],bS:['KAYARAK','shoot'],bF:['JOKEY','jockey'],bT:['ARA PAS','through'],bL:['HAVADAN','lob']}};
 function btnMode(){if(!document.body.classList.contains('touch'))return;const o=ball.owner;let m=ctrl&&o===ctrl||!ctrl?'att':o&&o.gk&&o.team===ctrl.team?'gk':'def';
   if(m==='def'&&!o&&ball.z>9&&hyp(ball.x-ctrl.x,ball.y-ctrl.y)<80){const T=ctrl.team,gx=TM[T].dir===1?R:L,dot=(ctrl.fx*(gx-ctrl.x)+ctrl.fy*(MY-ctrl.y))/(hyp(gx-ctrl.x,MY-ctrl.y)||1);m=dot<-.15&&ball.z<46&&uOf(T,ctrl.x)>.5?'bike':'head'}
-  if(m===bmK)return;bmK=m;
-  for(const[id,[t,a]]of Object.entries(BM[m])){const b=$(id);if(!b)continue;if(b.classList.contains('on')){bmK='';continue}b.textContent=t;b.dataset.a=a;b.classList.toggle('sm',t.length>6&&!t.includes(' '));b.classList.toggle('dim',m!=='att'&&(id==='bT'||id==='bL'))}}
+  const lk=!!(ctrl&&NICK&&nrm(ctrl.n)===nrm(NICK)),mk2=m+(lk?'L':'');if(mk2===bmK)return;bmK=mk2;
+  for(const[id,[t,a]]of Object.entries(BM[m])){const b=$(id);if(!b)continue;if(b.classList.contains('on')){bmK='';continue}b.textContent=t;b.dataset.a=a;b.classList.toggle('sm',t.length>6&&!t.includes(' '));b.classList.toggle('dim',m!=='att'&&(id==='bT'||id==='bL')||lk&&t==='DEĞİŞTİR');b.style.visibility=lk&&t==='DEĞİŞTİR'?'hidden':''}}
 function hud(){const m=Math.min(90,S.clock),mm=String(m|0).padStart(2,'0'),ss=String(Math.floor((m%1)*60)).padStart(2,'0');
   const p=ctrl,k=S.score.join()+mm+ss+(p?p.n+(p.sta|0):'')+(charge*20|0);if(k===hk)return;hk=k;
   $('s0').textContent=S.score[0];$('s1').textContent=S.score[1];$('clk').textContent=mm+':'+ss;
