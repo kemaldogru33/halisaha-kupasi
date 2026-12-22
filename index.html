@@ -131,9 +131,9 @@ const touch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);i
 
 const TEAMS=[
  {name:'FC Korum',ab:'KRM',c1:'#13294b',c2:'#ff7a00',sh:'#13294b',gk:'#2bb673',pl:[
-  ['Alper Şahin',1,'KL',61,40,61,45,83],['Mustafa Almaz',4,'DF',71,54,67,83],['Ali Tıraş',5,'DF',75,55,73,78],['Eşref Yılmaz',10,'FW',85,81,85,44],['M. Ali Öztürk',9,'FW',89,85,71,36]]},
+  ['Aslan',1,'KL',61,40,61,45,83],['Alper Şahin',4,'DF',71,54,67,83],['Ali Tıraş',5,'DF',75,55,73,78],['Eşref Yılmaz',10,'FW',85,81,85,44],['M. Ali Öztürk',9,'FW',89,85,71,36]]},
  {name:'Real Köselerli',ab:'RKS',c1:'#c8102e',c2:'#ffffff',sh:'#ffffff',gk:'#1b1b1b',pl:[
-  ['Murat Filik',1,'KL',61,40,61,45,83],['Kemal Doğru',3,'DF',71,54,67,83],['Selim Kanar',6,'DF',75,55,73,78],['Ahmet Çakmak',8,'FW',85,81,85,44],['Emre Arayıcı',11,'FW',89,85,71,36]]}];
+  ['Kaplan',1,'KL',61,40,61,45,83],['Murat Filik',3,'DF',71,54,67,83],['Kemal Doğru',6,'DF',75,55,73,78],['Selim Kanar',8,'FW',85,81,85,44],['Emre Arayıcı',11,'FW',89,85,71,36]]}];
 const SKINS=['#f1c7a5','#e0ae88','#c58b62','#8d5a3b','#5e3b26'],HAIRS=['#1c1410','#3b2416','#6b4a2a','#141414','#a77b45','#2b2b2b'];
 const ROLES=[{u:.03,v:0},{u:.24,v:-.34},{u:.24,v:.34},{u:.56,v:-.3},{u:.56,v:.3}];
 const DIFF=[{m:.84,tk:.6,gk:.85,name:'Amatör'},{m:1,tk:1,gk:1,name:'Profesyonel'},{m:1.12,tk:1.5,gk:1.12,name:'Efsane'}];
@@ -144,9 +144,9 @@ const cam={x:WW/2,y:MY,vw:900,vh:560,s:1};
 
 /* ---------- setup ---------- */
 const nrm=x=>String(x||'').toLocaleLowerCase('tr').replace(/[çğıiöşüâîû\u0307]/g,c=>({ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u',â:'a',î:'i',û:'u','\u0307':''})[c]||c).replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
-function nickMatch(NM){const lock=new Set();for(const T of[0,1]){const ord=[4,3,2,1];HU.filter(h=>h.team===T).forEach((h,j)=>{const slot=ord[j];if(slot==null)return;const dst=T*5+slot,nk=nrm(h.nick);if(!nk)return;const k=NM.findIndex((n,ix)=>nrm(n)===nk&&!lock.has(ix));if(k<0)return;[NM[k],NM[dst]]=[NM[dst],NM[k]];lock.add(dst)})}}
+function nickMatch(NM){const lock=new Set();for(const T of[0,1]){const ord=[4,3,2,1];HU.filter(h=>h.team===T).forEach((h,j)=>{const slot=ord[j];if(slot==null)return;const dst=T*5+slot,nk=nrm(h.nick);if(!nk)return;const k=NM.findIndex((n,ix)=>ix%5!==0&&nrm(n)===nk&&!lock.has(ix));if(k<0)return;[NM[k],NM[dst]]=[NM[dst],NM[k]];lock.add(dst)})}}
 function mk(names){P=[];TM=[{...TEAMS[S.sel[0]],dir:1},{...TEAMS[S.sel[1]],dir:-1}];
-  const NM=names?names.slice():TEAMS.flatMap(t=>t.pl.map(d=>d[0]));if(!names)for(let i=NM.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[NM[i],NM[j]]=[NM[j],NM[i]]}if(!names)nickMatch(NM);S.names=NM;
+  const NM=names?names.slice():TEAMS.flatMap(t=>t.pl.map(d=>d[0]));if(!names){const F=[1,2,3,4,6,7,8,9];for(let i=F.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[NM[F[i]],NM[F[j]]]=[NM[F[j]],NM[F[i]]]}}if(!names)nickMatch(NM);S.names=NM;
   TM.forEach((t,ti)=>t.pl.forEach((d0,i)=>{const d=[NM[ti*5+i],...d0.slice(1)];const h=(d[0].length*7+d[1]*3+ti)%6;
     P.push({team:ti,i,n:d[0],num:d[1],pos:d[2],hiz:d[3],sut:d[4],pas:d[5],def:d[6],kal:d[7]||0,gk:i===0,
       skin:SKINS[(d[0].charCodeAt(0)+d[1])%5],hair:HAIRS[h],x:0,y:0,vx:0,vy:0,tx:0,ty:0,fx:t.dir,fy:0,anim:0,think:0,nt:0,dash:0,dcd:0,stun:0,hold:0,recv:0,rx:0,ry:0,sta:100,jump:0,dive:0})}));
