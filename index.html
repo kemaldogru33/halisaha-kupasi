@@ -144,7 +144,9 @@ const cam={x:WW/2,y:MY,vw:900,vh:560,s:1};
 
 /* ---------- setup ---------- */
 const nrm=x=>String(x||'').toLocaleLowerCase('tr').replace(/[çğıiöşüâîû\u0307]/g,c=>({ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u',â:'a',î:'i',û:'u','\u0307':''})[c]||c).replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
-function nickMatch(NM){const lock=new Set();for(const T of[0,1]){const ord=[4,3,2,1];HU.filter(h=>h.team===T).forEach((h,j)=>{const slot=ord[j];if(slot==null)return;const dst=T*5+slot,nk=nrm(h.nick);if(!nk)return;const k=NM.findIndex((n,ix)=>ix%5!==0&&nrm(n)===nk&&!lock.has(ix));if(k<0)return;[NM[k],NM[dst]]=[NM[dst],NM[k]];lock.add(dst)})}}
+const ALI={'alper sahin':['alper','sahin'],'ali tiras':['ali','tiras'],'esref yilmaz':['esref','yilmaz'],'m ali ozturk':['m ali','mehmet ali','mehmet','mali','ozturk'],'murat filik':['murat','filik'],'kemal dogru':['kemal','dogru'],'selim kanar':['selim','kanar'],'emre arayici':['emre','arayici']};
+function nickTo(nick,names){const nk=' '+nrm(nick)+' ';if(nk.trim()==='')return null;let best=null,bl=0;for(const n of names){const k=nrm(n);const al=[k,...(ALI[k]||k.split(' ').filter(t=>t.length>1))];for(const a of al){const re=new RegExp('(^|[^a-z])'+a.replace(/ /g,' ?'));if(re.test(nk.trim())&&a.length>bl){bl=a.length;best=n}}}return best}
+function nickMatch(NM){const lock=new Set();for(const T of[0,1]){const ord=[4,3,2,1];HU.filter(h=>h.team===T).forEach((h,j)=>{const slot=ord[j];if(slot==null)return;const dst=T*5+slot,nk=nrm(h.nick);if(!nk)return;const tn=nickTo(h.nick,NM.filter((n,ix)=>ix%5!==0&&!lock.has(ix)));const k=tn?NM.indexOf(tn):-1;if(k<0)return;[NM[k],NM[dst]]=[NM[dst],NM[k]];lock.add(dst)})}}
 function mk(names){P=[];TM=[{...TEAMS[S.sel[0]],dir:1},{...TEAMS[S.sel[1]],dir:-1}];
   const NM=names?names.slice():TEAMS.flatMap(t=>t.pl.map(d=>d[0]));if(!names){const F=[1,2,3,4,6,7,8,9];for(let i=F.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[NM[F[i]],NM[F[j]]]=[NM[F[j]],NM[F[i]]]}}if(!names)nickMatch(NM);S.names=NM;
   TM.forEach((t,ti)=>t.pl.forEach((d0,i)=>{const d=[NM[ti*5+i],...d0.slice(1)];const h=(d[0].length*7+d[1]*3+ti)%6;
@@ -159,7 +161,7 @@ const MYUID=Math.random().toString(36).slice(2,9);
 const isH=p=>!window.__auto&&HU.some(h=>h.p===p);
 const takenBy=(p,ex)=>HU.some(h=>h!==ex&&h.p===p);
 function nearestFree(T,x,y,ex,skip){let b=null,bd=1e9;for(const p of P){if(p.team!==T||p.gk||p===skip||takenBy(p,ex))continue;const d=hyp(p.x-x,p.y-y);if(d<bd){bd=d;b=p}}return b}
-function assignHU(){for(const T of[0,1]){const ord=[4,3,2,1].map(i=>P.find(p=>p.team===T&&p.i===i));HU.filter(h=>h.team===T).forEach((h,j)=>{h.p=ord[j]||null;h.CH=0;h.CK='';h.lock=!!(h.p&&nrm(h.nick)&&nrm(h.p.n)===nrm(h.nick))?h.p:null})}}
+function assignHU(){for(const T of[0,1]){const ord=[4,3,2,1].map(i=>P.find(p=>p.team===T&&p.i===i));HU.filter(h=>h.team===T).forEach((h,j)=>{h.p=ord[j]||null;h.CH=0;h.CK='';h.lock=h.p&&nickTo(h.nick,[h.p.n])===h.p.n?h.p:null})}}
 const myTeam=()=>{const m=HU.find(h=>h.local);return NET.mode==='guest'?(NET.mt|0):m?m.team:0};
 const sk=p=>cpu(p)?DIFF[S.diff].m:1;
 const spdOf=p=>(1.9+p.hiz/100*1.35)*sk(p)*(.75+p.sta/400);
@@ -266,7 +268,7 @@ const held=a=>!!(kH[a]||tH[a]||gH[a]);
 
 function nearest(team,x,y,skip){let b=null,bd=1e9;for(const p of P){if(p.team!==team||p.gk||p===skip)continue;const d=hyp(p.x-x,p.y-y);if(d<bd){bd=d;b=p}}return b}
 function autoSwitch(T){const hs=HU.filter(h=>h.team===T);if(!hs.length)return;
-  for(const h of hs){if(h.lock&&P.includes(h.lock)){h.p=h.lock;continue}h.lock=null;if(!h.p||h.p.gk||takenBy(h.p,h))h.p=nearestFree(T,ball.x,ball.y,h)}
+  for(const h of hs){if(h.lock&&P.includes(h.lock)){h.p=h.lock;continue}if(!h.p||h.p.gk||takenBy(h.p,h))h.p=nearestFree(T,ball.x,ball.y,h);h.lock=h.p||null}
   return;
   const live=hs.filter(h=>h.p&&!h.lock);if(!live.length)return;
   const give=p=>{if(!p||p.gk||takenBy(p))return;const h=live.find(h=>h.p===ball.kicker)||live.reduce((a,h)=>hyp(h.p.x-p.x,h.p.y-p.y)<hyp(a.p.x-p.x,a.p.y-p.y)?h:a);h.p=p};
@@ -297,8 +299,8 @@ function human(dt,hu,first){const pr=first&&hu.pr||{},rl=first&&hu.rl||{},inp=hu
     if((rl.shoot||rl.finesse)&&hu.CH>0){const aim=MY+(m>.2?my:0)*(rl.finesse?52:46);if(p.gk)passLob(p,null,toX(T,.55),MY+(m>.2?my:0)*200);else shoot(p,hu.CH,aim,!!rl.finesse);hu.CH=0}
   }else{
     hu.CH=0;const go=ball.owner;
-    if(go&&go.gk&&go.team===T){if(!go.gkAct){if(pr.pass||pr.through)gkDo(go,'throw',()=>passGround(go,p));else if(pr.lob||pr.finesse)gkDo(go,'kick',()=>passLob(go,p))}if(pr.switch||pr.shoot){const n=nearestFree(T,ball.x,ball.y,hu,p);if(n&&!hu.lock)hu.p=n}return}
-    if(pr.switch||pr.pass){const n=nearestFree(T,ball.x,ball.y,hu,p);if(n&&!hu.lock)hu.p=n}
+    if(go&&go.gk&&go.team===T){if(!go.gkAct){if(pr.pass||pr.through)gkDo(go,'throw',()=>passGround(go,p));else if(pr.lob||pr.finesse)gkDo(go,'kick',()=>passLob(go,p))}if(pr.switch||pr.shoot){const n=nearestFree(T,ball.x,ball.y,hu,p);}return}
+    if(pr.switch||pr.pass){const n=nearestFree(T,ball.x,ball.y,hu,p);}
     if(pr.shoot&&!ball.owner&&ball.z>9&&hyp(ball.x-p.x,ball.y-p.y)<80&&!p.aer)aerTry(p,m>.2?my:0);
     else if(pr.shoot&&p.dcd<=0){if(m>.2){p.fx=mx;p.fy=my}startDash(p)}
     if(p.aer&&!p.aer.hit&&p.aer.ch==null&&(p.aer.f==null||p.aer.f<AH(p.aer))){let H=Math.max(2,AH(p.aer)-(p.aer.f||0));if(p.aer.k==='bike'&&p.aer.f==null){H=2;for(let t=0;t<60;t++){if(ball.vz-.32*t<0&&aerPred(t)[2]<=28){H=t;break}}}const q=aerPred(H),dx=q[0]-p.x,dy=q[1]-p.y,d=hyp(dx,dy)||1,sp=Math.min(d,spdOf(p)*1.25);p.tx=dx/d*sp;p.ty=dy/d*sp}
@@ -333,7 +335,8 @@ function fieldAI(p,dt){const sp=spdOf(p),o=ball.owner,d=TM[p.team].dir;
 function carrier(p,dt,sp){const d=TM[p.team].dir,gx=d===1?R:L,dg=hyp(gx-p.x,MY-p.y);
   let opp=null,od=1e9;for(const q of P)if(q.team!==p.team&&!q.gk){const dd=hyp(q.x-p.x,q.y-p.y);if(dd<od){od=dd;opp=q}}
   p.think-=dt;if(p.think<=0){p.think=10+rnd()*14;
-    if(dg<300&&(rnd()<.4||dg<190)){const fin=rnd()<.35;shoot(p,.55+rnd()*.45,MY+(rnd()<.5?-1:1)*(fin?48:30+rnd()*25),fin);return}
+    if(!window.__auto){const hm=HU.filter(h=>h.team===p.team&&h.p&&h.p!==p&&!h.p.gk).map(h=>h.p);if(dg<300||od<80||rnd()<.3){let m=null,bd=1e9;for(const q of hm){let mo=1e9;for(const o of P)if(o.team!==p.team)mo=Math.min(mo,hyp(o.x-q.x,o.y-q.y));const sc=hyp(q.x-p.x,q.y-p.y)-mo*1.5;if(mo>30&&sc<bd){bd=sc;m=q}}if(!m)m=bestMate(p);if(m){hyp(m.x-p.x,m.y-p.y)>260?passLob(p,m):passGround(p,m);return}}}
+    else if(dg<300&&(rnd()<.4||dg<190)){const fin=rnd()<.35;shoot(p,.55+rnd()*.45,MY+(rnd()<.5?-1:1)*(fin?48:30+rnd()*25),fin);return}
     if((od<55&&rnd()<.65)||rnd()<.12){const r=rnd();const m=bestMate(p,undefined,undefined,r<.25?'through':r<.35?'lob':undefined);
       if(m){r<.25?passThrough(p,m):r<.35?passLob(p,m):passGround(p,m);return}}}
   let dx=gx-p.x,dy=MY-p.y;const m=hyp(dx,dy);dx/=m;dy/=m;
@@ -367,7 +370,7 @@ function step(dt,first){
       else{if(a.tx!=null&&!a.hit&&a.f<H){const k=Math.min(1,dt/Math.max(1,H-a.f));p.x+=(a.tx-p.x)*k;p.y+=(a.ty-p.y)*k;p.vx*=.5;p.vy*=.5}a.f+=dt;if(!a.hit&&live&&a.f>=H&&a.f<H+7&&!ball.owner&&hyp(p.x-ball.x,p.y-ball.y)<(a.k==='head'?44:34)&&ball.z>4&&ball.z<66)aerHit(p);
         if(a.k==='bike'&&a.f>=H+7&&!a.down){a.down=1;p.down=Math.max(p.down,AL(a)-a.f+46)}
         if(a.f>AL(a))p.aer=null}}
-    else if(!p.gk&&!isH(p)&&live&&ball.target===p&&!ball.owner&&ball.z>6&&p.aerK!==NET.kc&&uOf(p.team,p.x)>.62){const q=aerPred(20);if(q[2]>20&&q[2]<56&&hyp(q[0]-p.x,q[1]-p.y)<30){p.aerK=NET.kc;if(rnd()<.55){const gx=TM[p.team].dir===1?R:L,dot=(p.fx*(gx-p.x)+p.fy*(MY-p.y))/(hyp(gx-p.x,MY-p.y)||1);{const bk=dot<-.3&&q[2]<50&&rnd()<.4;p.aer=bk?{k:'bike',f:null,arm:60,aim:(rnd()-.5)*1.6}:{k:'head',f:0,arm:0,cz:q[2],aim:(rnd()-.5)*1.6}}}}}
+    else if(window.__auto&&!p.gk&&!isH(p)&&live&&ball.target===p&&!ball.owner&&ball.z>6&&p.aerK!==NET.kc&&uOf(p.team,p.x)>.62){const q=aerPred(20);if(q[2]>20&&q[2]<56&&hyp(q[0]-p.x,q[1]-p.y)<30){p.aerK=NET.kc;if(rnd()<.55){const gx=TM[p.team].dir===1?R:L,dot=(p.fx*(gx-p.x)+p.fy*(MY-p.y))/(hyp(gx-p.x,MY-p.y)||1);{const bk=dot<-.3&&q[2]<50&&rnd()<.4;p.aer=bk?{k:'bike',f:null,arm:60,aim:(rnd()-.5)*1.6}:{k:'head',f:0,arm:0,cz:q[2],aim:(rnd()-.5)*1.6}}}}}
     p.x=clamp(p.x+p.vx*dt,L+6,R-6);p.y=clamp(p.y+p.vy*dt,T+6,B-6);
     if(!p.gk&&live){const d=TM[p.team].dir;}
     const v=hyp(p.vx,p.vy);if(p.gk&&!p.gkAct&&p.dive<=0&&!p.dvT){const dx=ball.x-p.x,dy=ball.y-p.y,d=hyp(dx,dy)||1;p.fx+=(dx/d-p.fx)*.2;p.fy+=(dy/d-p.fy)*.2;const f=hyp(p.fx,p.fy)||1;p.fx/=f;p.fy/=f}else if(v>.35&&p.stun<=0&&!p.jockey){p.fx+=(p.vx/v-p.fx)*.3;p.fy+=(p.vy/v-p.fy)*.3;const f=hyp(p.fx,p.fy)||1;p.fx/=f;p.fy/=f}
@@ -663,8 +666,8 @@ let bmK='';const BM={att:{bP:['PAS','pass'],bS:['ŞUT','shoot'],bF:['PLASE','fin
   def:{bP:['DEĞİŞTİR','pass'],bS:['KAYARAK','shoot'],bF:['JOKEY','jockey'],bT:['ARA PAS','through'],bL:['HAVADAN','lob']}};
 function btnMode(){if(!document.body.classList.contains('touch'))return;const o=ball.owner;let m=ctrl&&o===ctrl||!ctrl?'att':o&&o.gk&&o.team===ctrl.team?'gk':'def';
   if(m==='def'&&!o&&ball.z>9&&hyp(ball.x-ctrl.x,ball.y-ctrl.y)<80){const T=ctrl.team,gx=TM[T].dir===1?R:L,dot=(ctrl.fx*(gx-ctrl.x)+ctrl.fy*(MY-ctrl.y))/(hyp(gx-ctrl.x,MY-ctrl.y)||1);m=dot<-.15&&ball.z<46&&uOf(T,ctrl.x)>.5?'bike':'head'}
-  const lk=!!(ctrl&&NICK&&nrm(ctrl.n)===nrm(NICK)),mk2=m+(lk?'L':'');if(mk2===bmK)return;bmK=mk2;
-  for(const[id,[t,a]]of Object.entries(BM[m])){const b=$(id);if(!b)continue;if(b.classList.contains('on')){bmK='';continue}b.textContent=t;b.dataset.a=a;b.classList.toggle('sm',t.length>6&&!t.includes(' '));b.classList.toggle('dim',m!=='att'&&(id==='bT'||id==='bL')||lk&&t==='DEĞİŞTİR');b.style.visibility=lk&&t==='DEĞİŞTİR'?'hidden':''}}
+  const lk=!!(ctrl&&NICK&&nickTo(NICK,[ctrl.n])===ctrl.n),mk2=m+(lk?'L':'');if(mk2===bmK)return;bmK=mk2;
+  for(const[id,[t,a]]of Object.entries(BM[m])){const b=$(id);if(!b)continue;if(b.classList.contains('on')){bmK='';continue}b.textContent=t;b.dataset.a=a;b.classList.toggle('sm',t.length>6&&!t.includes(' '));b.classList.toggle('dim',m!=='att'&&(id==='bT'||id==='bL')||t==='DEĞİŞTİR');b.style.visibility=t==='DEĞİŞTİR'?'hidden':''}}
 function hud(){const m=Math.min(90,S.clock),mm=String(m|0).padStart(2,'0'),ss=String(Math.floor((m%1)*60)).padStart(2,'0');
   const p=ctrl,k=S.score.join()+mm+ss+(p?p.n+(p.sta|0):'')+(charge*20|0);if(k===hk)return;hk=k;
   $('s0').textContent=S.score[0];$('s1').textContent=S.score[1];$('clk').textContent=mm+':'+ss;
